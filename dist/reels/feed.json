@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "break",
+      "user": "mock_reels",
+      "caption": "A five-minute break.",
+      "alt": "Three hours later."
+    },
+    {
+      "id": "list",
+      "user": "mock_reels",
+      "caption": "First task on my list.",
+      "alt": "Make a list. Done."
+    },
+    {
+      "id": "deadline",
+      "user": "mock_reels",
+      "caption": "The deadline is today.",
+      "alt": "Start tomorrow."
+    }
+  ]
+}
