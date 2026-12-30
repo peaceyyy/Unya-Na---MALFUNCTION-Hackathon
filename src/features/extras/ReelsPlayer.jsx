@@ -6,16 +6,21 @@ import { announceReel, announceReelsStopped } from './reelsBus';
 // the next one every REEL_SECONDS, whatever the reel's own length: shorter reels loop until
 // the time is up and longer ones are cut off.
 
-const API = '/reels-api/api/reels'; // the Vite dev server forwards this to http://127.0.0.1:8765
+const API = '/reels-api/api/reels';
 export const REEL_SECONDS = 15;
 const BATCH = 8; // reels asked for at a time
 const FETCH_WHEN_LEFT = 3; // ask for more when this few are left
 const MAX_PLAY_ERRORS = 3; // give up after this many reels in a row fail to play
 
+function videoUrl(id) {
+  return import.meta.env.PROD ? `/reels/${id}.mp4` : `${API}/video/${id}`;
+}
+
 async function fetchFeed() {
+  const url = import.meta.env.PROD ? '/reels/feed.json' : `${API}/feed?count=${BATCH}`;
   let response;
   try {
-    response = await fetch(`${API}/feed?count=${BATCH}`);
+    response = await fetch(url);
   } catch {
     throw { kind: 'offline' };
   }
@@ -233,7 +238,7 @@ export default function ReelsPlayer() {
       <video
         key={current.id}
         ref={videoRef}
-        src={`${API}/video/${current.id}`}
+        src={videoUrl(current.id)}
         loop
         playsInline
         preload="auto"
@@ -247,7 +252,7 @@ export default function ReelsPlayer() {
 
       {/* Load the next reel in the background so the switch is instant. */}
       {upcoming && upcoming.id !== current.id && (
-        <video key={`next-${upcoming.id}`} src={`${API}/video/${upcoming.id}`} preload="auto" muted className="hidden" aria-hidden="true" />
+        <video key={`next-${upcoming.id}`} src={videoUrl(upcoming.id)} preload="auto" muted className="hidden" aria-hidden="true" />
       )}
 
       {/* Who it is by and what it says */}

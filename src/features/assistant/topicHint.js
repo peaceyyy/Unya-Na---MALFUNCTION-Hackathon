@@ -142,6 +142,12 @@ const EMERGENCY = /\b(emergency|hurt|sick|health|doctor|suicide|kill|police|ambu
 
 const MAX_WORDS = 24;
 
+export function mockReply(history, pick = Math.random) {
+  if (EMERGENCY.test(history.at(-1).content)) return 'please contact a real person who can help you now.';
+  const topic = matchTopic(history);
+  return topic ? choose(FALLBACKS[topic.id], pick) : 'that is not my department, zzz';
+}
+
 // Returns the text to show. If the model answered an in-app question badly, a lazy fallback
 // about the right topic replaces it.
 export function guardReply(reply, history, pick = Math.random) {

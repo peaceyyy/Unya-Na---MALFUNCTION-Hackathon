@@ -2,72 +2,56 @@
 
 An intentionally unproductive dashboard OS.
 
-## Requirements
+For DCISM, see the [deployment guide](docs/dcism-deployment.md). One Node process serves the
+Vite build and the assistant API. The default assistant uses local mock replies.
 
-The first three rows are all the app itself needs. The rest switch on the assistant, the reels and the
-dance screen, and the app still runs without them.
+## Requirements
 
 | What | Needed for | Notes |
 | --- | --- | --- |
-| [Bun](https://bun.sh) 1.x | installing and running the app | tested with 1.4 |
-| [Node.js](https://nodejs.org) 20.19+ or 22.12+ | the Vite dev server | tested with 24 |
-| A Chromium browser (Chrome or Edge) with WebGL | everything | the pose tracking uses the GPU |
-| [Ollama](https://ollama.com) with the `llama3.2:3b` model | the lazy assistant | a local LLM, about 2 GB to download; fits in 4 GB of video memory |
-| Python 3.10+ (3.11 tested) | the Instagram reels | only for Reels mode |
-| A spare Instagram account | the Instagram reels | not your main account; see below |
+| [Bun](https://bun.sh) 1.x | installing and building the app | tested with 1.4 |
+| [Node.js](https://nodejs.org) 22.12+ | Vite and the DCISM server | Node 24 recommended for deployment |
+| A Chromium browser (Chrome or Edge) with WebGL | the dashboard | the pose tracking uses the GPU |
+| [Ollama](https://ollama.com) with the `llama3.2:3b` model | optional live assistant | about 2 GB to download |
+| Python 3.10+ (3.11 tested) | local Instagram reels | only for Reels mode |
+| A spare Instagram account | local Instagram reels | see below |
 | A webcam | Just dance | allow camera access when the browser asks |
 
 An internet connection is also used for the weather card (Open-Meteo), the Subway Surfers clip (YouTube),
 the one-time download of the pose model (a few MB), and Instagram.
 
-## Install
+## Run locally
 
 ```bash
 bun install
-```
-
-That installs the app's packages. The Python side installs itself the first time you run it (see
-"Instagram reels" below), and the model for the assistant is pulled once with Ollama (see "Local LLM").
-
-## Run
-
-```bash
 bun dev
 ```
 
-Open the address it prints (normally http://localhost:5173). On the login screen any email and password
-work, then pass the captcha. That is all the app needs; the two optional pieces below run next to it in
-their own terminals:
+Open the address Vite prints (normally http://localhost:5173). Use sample credentials for the
+demo login, then pass the captcha and the button challenge. The assistant answers with mock
+replies by default. Vite handles `POST /api/assistant` in development and preview.
 
-| Terminal | Command | What it adds |
-| --- | --- | --- |
-| 1 | `bun dev` | the app |
-| 2 | `ollama serve` (or just open the Ollama app) | the assistant's brain |
-| 3 | `reels-server\start.bat` (Windows) | Instagram reels in the video corner |
+To preview the production bundle locally, run `bun run build` and then `bun run preview`.
+The DCISM entry point is `server/index.js`, which serves `dist/` alongside the same assistant API.
 
-The assistant and the reels reach their servers through proxies built into the Vite dev server
-(`vite.config.js`), so use `bun dev` (or `bun run preview`), not a plain static file host. If you change
-`vite.config.js`, restart `bun dev`.
+## Local LLM (optional)
 
-For a production build: `bun run build`, then `bun run preview` to try it.
+1. Install [Ollama](https://ollama.com/download), open the app or run `ollama serve`, and run
+   `ollama pull llama3.2:3b` on the machine running the model.
+2. Copy `.env.example` to `.env` in the project root. Set `ASSISTANT_MODE=ollama`. The default
+   `OLLAMA_BASE_URL=http://127.0.0.1:11434` points to the machine running Vite.
+3. Restart Vite and open **Need help?**. To return to mock replies, set `ASSISTANT_MODE=mock`
+   and restart Vite.
 
-## Local LLM (the lazy assistant)
+The gateway reads `OLLAMA_MODEL` and `OLLAMA_BASE_URL` at startup. See the
+[deployment guide](docs/dcism-deployment.md) for a separate model server.
 
-The "Need help?" assistant runs on a model on your own computer through Ollama. Nothing you type is sent
-to a cloud service. Without Ollama the rest of the app works and the assistant says it cannot reach it.
+## Reels
 
-1. Install Ollama from https://ollama.com/download and start it (the app, or `ollama serve`). It listens
-   on http://localhost:11434.
-2. Download the model once:
-   ```bash
-   ollama pull llama3.2:3b
-   ```
-3. Check that it is there with `ollama list`, then open the app and press **Need help?**.
+The production build and Vite preview play three silent mock clips from `public/reels/`.
+The assistant reacts to the captions using the configured assistant mode.
 
-The model name is the `MODEL` constant at the top of `src/features/assistant/LazyAssistant.jsx`. A bigger
-model answers better but needs more memory; this one was picked to fit in 4 GB of video memory.
-
-## Instagram reels (optional)
+### Instagram reels (optional, local development)
 
 The Subway / Reels switch in the video corner plays Instagram reels. A browser cannot read Instagram
 directly, so a small Python server in `reels-server/` does it with
@@ -108,7 +92,7 @@ answering, is in `reels-server/README.md`.
 
 | You see | Fix |
 | --- | --- |
-| The assistant says it "could not reach Ollama" | Start Ollama, run `ollama pull llama3.2:3b`, restart `bun dev`. |
+| The assistant is unavailable | Check the site's `/api/assistant` route. In Ollama mode, check the model name and the gateway's connection to Ollama. |
 | Reels says "The reels server is not running" | Start `reels-server\start.bat`, then press **Try again**. |
 | Reels says "Set IG_USERNAME and IG_PASSWORD" | Fill in `reels-server/.env`, restart the Python server, press **Try again**. |
 | `No module named 'httpx'` | Run `start.bat` instead of `python app.py`. |
@@ -188,13 +172,13 @@ and "Need help?" buttons, the thin strip at the top of the video player, or the 
 They stay on screen, remember where you put them, and double-clicking the strip or header puts them
 back in their corner. Code: `src/app/hooks/useMovable.js`.
 
-While you scroll reels, the lazy assistant also comments on them: about every second or third reel
-it reacts in its tired voice, as a pop-up next to the "Need help?" button, or in the chat if that is
+While you scroll reels, the lazy assistant also comments on them about every second or third reel.
+It reacts in its tired voice, as a pop-up next to the "Need help?" button, or in the chat if that is
 open. It cannot see video (it is a small text model), so it reacts to what Instagram provides as
 text: the account name, the caption, Instagram's automatic description when a post has one, and the
 sound's name.
 
-Reels come from a small Python server that you run yourself (`reels-server/`), because a browser
+In development, reels come from a small Python server that you run yourself (`reels-server/`), because a browser
 cannot read Instagram directly. It uses instagrapi with a spare Instagram account, which Instagram's
 terms do not allow, so read `reels-server/README.md` before using it. Without the server running, the
 Reels tab shows how to start it. Code: `src/features/extras/Doomscroll.jsx`,
@@ -264,7 +248,8 @@ unproductive-os/
 │   ├── assets/
 │   └── main.jsx
 │
-├── reels-server/                (Python server for Instagram reels: app.py, start.bat, .env.example)
+├── server/                      (DCISM static hosting and assistant gateway)
+├── reels-server/                (local Python server for Instagram reels)
 │
 ├── package.json
 ├── vite.config.js
